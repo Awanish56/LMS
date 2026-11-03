@@ -1,0 +1,26 @@
+frontend:
+  replicaCount: 2
+
+  image:
+    repository: awanish56/lms-frontend
+    tag: "REPLACE_TAG"
+    pullPolicy: Always
+
+  service:
+    port: 80
+
+backend:
+  replicaCount: 2
+
+  image:
+    repository: awanish56/lms-backend
+    tag: "REPLACE_TAG"
+    pullPolicy: Always
+
+  service:
+    port: 5000
+
+ingress:
+  enabled: true
+  className: nginx
+  host: lms.local

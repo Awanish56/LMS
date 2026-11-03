@@ -1,59 +1,42 @@
 pipeline {
     agent any
 
-    options {
-        timestamps()
+    environment {
+        // References the SonarQube Scanner tool configured in Jenkins Global Tool Configuration
+        SONAR_TOKEN = credentials('sonerqubescanner')
     }
 
     stages {
-        stage('Checkout') {
+        stage('Git Checkout') {
             steps {
-                checkout scm
+                git branch: 'main',
+                    url: 'https://github.com/Awanish56/LMS.git'
             }
         }
-
-        stage('Build and Push Images') {
+        stage('SonarQube Analysis') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                        set -eu
-
-                        printf '%s' "$DOCKERHUB_TOKEN" |
-                            docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-
-                        docker build \
-                            -f client/dockerfile \
-                            -t "$DOCKERHUB_USERNAME/lms-frontend:$BUILD_NUMBER" \
-                            -t "$DOCKERHUB_USERNAME/lms-frontend:latest" \
-                            client
-
-                        docker build \
-                            -f server/dockerfile \
-                            -t "$DOCKERHUB_USERNAME/lms-backend:$BUILD_NUMBER" \
-                            -t "$DOCKERHUB_USERNAME/lms-backend:latest" \
-                            server
-
-                        docker push "$DOCKERHUB_USERNAME/lms-frontend:$BUILD_NUMBER"
-                        docker push "$DOCKERHUB_USERNAME/lms-frontend:latest"
-                        docker push "$DOCKERHUB_USERNAME/lms-backend:$BUILD_NUMBER"
-                        docker push "$DOCKERHUB_USERNAME/lms-backend:latest"
-
-                        docker logout
+                // Wraps the step with your SonarQube server configuration defined in Jenkins System Settings
+                withSonarQubeEnv('MySonarQubeServer') {
+                    bat '''
+                        sonar-scanner \
+                        -D"sonar.projectKey=LMS" \
+                        -D"sonar.sources=./client" \
+                        -D"sonar.host.url=http://localhost:9000"\
+                        
+                        -Dsonar.exclusions=**/node_modules/**,**/build/** \
+                        
                     '''
                 }
             }
         }
-    }
 
-    post {
-        always {
-            sh 'docker logout || true'
+        stage('Build Images') {
+            steps {
+                bat '''
+                    docker build -t awanish56/lms-frontend:latest ./client
+                    docker build -t awanish56/lms-backend:latest ./server
+                '''
+            }
         }
     }
 }
