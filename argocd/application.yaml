@@ -9,7 +9,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/Awanish56/lms-gitops.git
+    repoURL: https://github.com/Awanish56/LMS.git
     targetRevision: main
     path: helm/lms
 
